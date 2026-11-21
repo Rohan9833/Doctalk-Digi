@@ -51,7 +51,7 @@ function CampaignForm({ onClose, client, formMode, selectedCampaign }) {
 
     if(formMode === "edit" && selectedCampaign) {
       try {
-        const res = await axios.put(`http://localhost:2468/api/campaigns/${selectedCampaign._id}`, payload)
+        const res = await axios.put(`/api/campaigns/${selectedCampaign._id}`, payload)
         if (res.status === 200) {
         showSuccess("Campaign edited successfully.");
         onclose();

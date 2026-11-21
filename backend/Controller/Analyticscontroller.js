@@ -32,326 +32,110 @@ const getDateRange = (range) => {
 const getDashboardStats = async (req, res) => {
   try {
     const { range = "7d", campaign } = req.query;
-
     const { start, end } = getDateRange(range);
 
-    // =====================================================
-    // CAMPAIGN FILTER
-    // =====================================================
-
-    const campFilter = campaign
-      ? { campaign }
-      : {};
-
-    // =====================================================
-    // PREVIOUS PERIOD
-    // =====================================================
-
-    const previousStart = new Date(
-      start.getTime() - (end - start)
-    );
-
-    const previousEnd = start;
-
-    // =====================================================
-    // DASHBOARD QUERIES
-    // =====================================================
+    // ── Build campaign filter for scoped views ────────────
+    const campFilter = campaign ? { campaign } : {};
 
     const [
-      // Doctors
       totalDoctors,
       activeDoctorPages,
-
-      // QR
       totalScans,
-
-      // Quiz
       quizStarts,
       quizCompletions,
-
-      // Average quiz score
       avgScoreAgg,
-
-      // Previous period - QR
+      // Trend comparison (previous period)
       prevScans,
-
-      // Previous period - Quiz
       prevStarts,
       prevCompletions,
     ] = await Promise.all([
-
-      // ===================================================
-      // TOTAL DOCTORS
-      // ===================================================
-
-      Doctor.countDocuments({
-        ...campFilter,
-      }),
-
-      // ===================================================
-      // ACTIVE DOCTOR PAGES
-      // ===================================================
-
-      Doctor.countDocuments({
-        ...campFilter,
-        pageStatus: "published",
-      }),
-
-      // ===================================================
-      // TOTAL QR SCANS
-      // ===================================================
+      Doctor.countDocuments({ ...campFilter }),
+      Doctor.countDocuments({ ...campFilter, pageStatus: "published" }),
 
       QRScan.countDocuments({
         ...campFilter,
-        scannedAt: {
-          $gte: start,
-          $lte: end,
-        },
+        scannedAt: { $gte: start, $lte: end },
       }),
-
-      // ===================================================
-      // QUIZ STARTS
-      //
-      // Every QuizAttempt means a quiz was started.
-      // ===================================================
-
       QuizAttempt.countDocuments({
         ...campFilter,
-        startedAt: {
-          $gte: start,
-          $lte: end,
-        },
+        startedAt: { $gte: start, $lte: end },
       }),
-
-      // ===================================================
-      // QUIZ COMPLETIONS
-      //
-      // Only completed attempts are counted.
-      // ===================================================
-
       QuizAttempt.countDocuments({
         ...campFilter,
         status: "completed",
-        completedAt: {
-          $gte: start,
-          $lte: end,
-        },
+        completedAt: { $gte: start, $lte: end },
       }),
-
-      // ===================================================
-      // AVERAGE QUIZ SCORE
-      //
-      // score = number of correct answers
-      // totalQuestions = total questions
-      //
-      // Example:
-      // score = 4
-      // totalQuestions = 5
-      //
-      // percentage = 80%
-      // ===================================================
 
       QuizAttempt.aggregate([
         {
           $match: {
             ...campFilter,
-
             status: "completed",
-
-            completedAt: {
-              $gte: start,
-              $lte: end,
-            },
+            completedAt: { $gte: start, $lte: end },
           },
         },
-
-        {
-          $project: {
-            percentage: {
-              $cond: [
-                {
-                  $gt: [
-                    "$totalQuestions",
-                    0,
-                  ],
-                },
-
-                {
-                  $multiply: [
-                    {
-                      $divide: [
-                        "$score",
-                        "$totalQuestions",
-                      ],
-                    },
-                    100,
-                  ],
-                },
-
-                0,
-              ],
-            },
-          },
-        },
-
         {
           $group: {
             _id: null,
-
-            avgScore: {
-              $avg: "$percentage",
-            },
+            avg: { $avg: "$score" },
+            total: { $first: "$totalQuestions" },
           },
         },
       ]),
 
-      // ===================================================
-      // PREVIOUS PERIOD QR SCANS
-      // ===================================================
-
+      // Previous period for trend %
       QRScan.countDocuments({
         ...campFilter,
-
         scannedAt: {
-          $gte: previousStart,
-          $lte: previousEnd,
+          $gte: new Date(start.getTime() - (end - start)),
+          $lte: start,
         },
       }),
-
-      // ===================================================
-      // PREVIOUS PERIOD QUIZ STARTS
-      // ===================================================
-
       QuizAttempt.countDocuments({
         ...campFilter,
-
         startedAt: {
-          $gte: previousStart,
-          $lte: previousEnd,
+          $gte: new Date(start.getTime() - (end - start)),
+          $lte: start,
         },
       }),
-
-      // ===================================================
-      // PREVIOUS PERIOD QUIZ COMPLETIONS
-      // ===================================================
-
       QuizAttempt.countDocuments({
         ...campFilter,
-
         status: "completed",
-
         completedAt: {
-          $gte: previousStart,
-          $lte: previousEnd,
+          $gte: new Date(start.getTime() - (end - start)),
+          $lte: start,
         },
       }),
     ]);
 
-    // =====================================================
-    // AVERAGE QUIZ SCORE
-    // =====================================================
+    const avgAgg = avgScoreAgg[0] || {};
+    const maxScore = avgAgg.total || 5;
+    const avgPct = avgAgg.avg ? +((avgAgg.avg / maxScore) * 100).toFixed(1) : 0;
 
-    const avgScore =
-      avgScoreAgg.length > 0
-        ? Number(
-            avgScoreAgg[0].avgScore.toFixed(1)
-          )
-        : 0;
-
-    // =====================================================
-    // TREND CALCULATION
-    // =====================================================
-
-    const trend = (current, previous) => {
-      if (previous > 0) {
-        return Number(
-          (
-            ((current - previous) /
-              previous) *
-            100
-          ).toFixed(1)
-        );
-      }
-
-      return null;
-    };
-
-    // =====================================================
-    // DOCTOR PAGE STATS
-    // =====================================================
-
-    const draftDoctorPages =
-      totalDoctors - activeDoctorPages;
-
-    // =====================================================
-    // RESPONSE
-    // =====================================================
+    const trend = (curr, prev) =>
+      prev > 0 ? +(((curr - prev) / prev) * 100).toFixed(1) : null;
 
     res.status(200).json({
       success: true,
-
       data: {
-        // ===============================================
-        // DOCTORS
-        // ===============================================
-
         totalDoctors,
-
         activeDoctorPages,
-
-        draftDoctorPages,
-
-        // ===============================================
-        // QR
-        // ===============================================
-
+        draftDoctorPages: totalDoctors - activeDoctorPages,
         totalScans,
-
-        // ===============================================
-        // QUIZ
-        // ===============================================
-
         quizStarts,
-
         quizCompletions,
-
-        avgQuizScore: avgScore,
-
-        // ===============================================
-        // TRENDS
-        // ===============================================
-
+        avgScore: avgPct,
         trends: {
-          scans: trend(
-            totalScans,
-            prevScans
-          ),
-
-          quizStarts: trend(
-            quizStarts,
-            prevStarts
-          ),
-
-          completions: trend(
-            quizCompletions,
-            prevCompletions
-          ),
+          scans: trend(totalScans, prevScans),
+          quizStarts: trend(quizStarts, prevStarts),
+          completions: trend(quizCompletions, prevCompletions),
         },
       },
     });
   } catch (err) {
-    console.error(
-      "Dashboard Stats Error:",
-      err
-    );
-
-    res.status(500).json({
-      success: false,
-      error: err.message,
-    });
+    res.status(500).json({ success: false, error: err.message });
   }
 };
-
 
 // ════════════════════════════════════════════════
 // GET /api/analytics/activity
@@ -668,19 +452,30 @@ const getAdminDashboard = async (req, res) => {
       };
     }
 
-    const qrPipeline = [
+    // =====================================================
+    // QR PIPELINE
+    // =====================================================
 
+    const qrPipeline = [
+      {
+        $match: matchStage,
+      },
 
       {
         $facet: {
-          // total Qr Scans
+          // =================================================
+          // TOTAL QR SCANS
+          // =================================================
+
           totalScans: [
             {
               $count: "count",
             },
           ],
 
-          // device breakdown for donut chart
+          // =================================================
+          // DEVICE BREAKDOWN
+          // =================================================
 
           deviceBreakDown: [
             {
@@ -693,6 +488,7 @@ const getAdminDashboard = async (req, res) => {
                 },
               },
             },
+
             {
               $setWindowFields: {
                 output: {
@@ -705,6 +501,7 @@ const getAdminDashboard = async (req, res) => {
                 },
               },
             },
+
             {
               $project: {
                 _id: 1,
@@ -724,13 +521,17 @@ const getAdminDashboard = async (req, res) => {
                 },
               },
             },
+
             {
               $sort: {
                 count: -1,
               },
             },
           ],
-          // Scans by state for map
+
+          // =================================================
+          // SCANS BY STATE
+          // =================================================
 
           byState: [
             {
@@ -758,7 +559,9 @@ const getAdminDashboard = async (req, res) => {
             },
           ],
 
-          // scans by top cities for top citiies in map
+          // =================================================
+          // TOP CITIES
+          // =================================================
 
           topCities: [
             {
@@ -793,12 +596,15 @@ const getAdminDashboard = async (req, res) => {
             },
           ],
 
-          //Campaign performance section
+          // =================================================
+          // CAMPAIGN PERFORMANCE
+          // =================================================
 
           campaignPerformance: [
             {
               $group: {
                 _id: "$campaign",
+
                 qrScans: {
                   $sum: 1,
                 },
@@ -824,9 +630,11 @@ const getAdminDashboard = async (req, res) => {
                 campaignName: "$campaign.name",
                 therapyArea: "$campaign.therapyArea",
                 brand: "$campaign.brand",
+
                 doctorsAssigned: {
                   $size: "$campaign.doctors",
                 },
+
                 qrScans: 1,
               },
             },
@@ -841,10 +649,20 @@ const getAdminDashboard = async (req, res) => {
       },
     ];
 
+    // =====================================================
+    // DOCTOR PIPELINE
+    // =====================================================
+
     const doctorPipeline = [
       {
+        $match: matchStage,
+      },
+
+      {
         $facet: {
-          // total Doctors for Stat Card
+          // =================================================
+          // TOTAL DOCTORS
+          // =================================================
 
           totalDoctorStats: [
             {
@@ -857,13 +675,25 @@ const getAdminDashboard = async (req, res) => {
 
                 activeDoctors: {
                   $sum: {
-                    $cond: [{ $eq: ["$status", "active"] }, 1, 0],
+                    $cond: [
+                      {
+                        $eq: ["$status", "active"],
+                      },
+                      1,
+                      0,
+                    ],
                   },
                 },
 
                 inactiveDoctors: {
                   $sum: {
-                    $cond: [{ $eq: ["$status", "inactive"] }, 1, 0],
+                    $cond: [
+                      {
+                        $eq: ["$status", "inactive"],
+                      },
+                      1,
+                      0,
+                    ],
                   },
                 },
               },
@@ -876,7 +706,9 @@ const getAdminDashboard = async (req, res) => {
             },
           ],
 
-          // total Active Doctor Pages for Stat Card
+          // =================================================
+          // DOCTOR PAGE STATS
+          // =================================================
 
           totalActiveDoctorsPages: [
             {
@@ -885,19 +717,37 @@ const getAdminDashboard = async (req, res) => {
 
                 totalActiveDoctors: {
                   $sum: {
-                    $cond: [{ $eq: ["$status", "active"] }, 1, 0],
+                    $cond: [
+                      {
+                        $eq: ["$status", "active"],
+                      },
+                      1,
+                      0,
+                    ],
                   },
                 },
 
                 totalPublishedDoctors: {
                   $sum: {
-                    $cond: [{ $eq: ["$pageStatus", "published"] }, 1, 0],
+                    $cond: [
+                      {
+                        $eq: ["$pageStatus", "published"],
+                      },
+                      1,
+                      0,
+                    ],
                   },
                 },
 
                 totalDraftDoctors: {
                   $sum: {
-                    $cond: [{ $eq: ["$pageStatus", "draft"] }, 1, 0],
+                    $cond: [
+                      {
+                        $eq: ["$pageStatus", "draft"],
+                      },
+                      1,
+                      0,
+                    ],
                   },
                 },
               },
@@ -910,7 +760,9 @@ const getAdminDashboard = async (req, res) => {
             },
           ],
 
-          // Top Performing Doctors for dashboard
+          // =================================================
+          // TOP PERFORMING DOCTORS
+          // =================================================
 
           topPerformingDoctors: [
             {
@@ -944,22 +796,164 @@ const getAdminDashboard = async (req, res) => {
       },
     ];
 
-    const [[qrResponse], [doctorResponse]] = await Promise.all([
+    // =====================================================
+    // QUIZ PIPELINE
+    // =====================================================
+
+    const quizPipeline = [
+      {
+        $match: matchStage,
+      },
+
+      {
+        $facet: {
+          // =================================================
+          // QUIZ STARTS
+          // =================================================
+          // Every QuizAttempt represents a quiz that started.
+          // =================================================
+
+          quizStarts: [
+            {
+              $count: "count",
+            },
+          ],
+
+          // =================================================
+          // QUIZ COMPLETIONS
+          // =================================================
+
+          quizCompletions: [
+            {
+              $match: {
+                status: "completed",
+              },
+            },
+
+            {
+              $count: "count",
+            },
+          ],
+
+          // =================================================
+          // AVERAGE QUIZ SCORE
+          // =================================================
+          //
+          // score = correct answers
+          // totalQuestions = total questions
+          //
+          // Example:
+          //
+          // score = 4
+          // totalQuestions = 5
+          //
+          // percentage = 80
+          //
+          // =================================================
+
+          averageQuizScore: [
+            {
+              $match: {
+                status: "completed",
+              },
+            },
+
+            {
+              $project: {
+                percentage: {
+                  $cond: [
+                    {
+                      $gt: ["$totalQuestions", 0],
+                    },
+
+                    {
+                      $multiply: [
+                        {
+                          $divide: ["$score", "$totalQuestions"],
+                        },
+
+                        100,
+                      ],
+                    },
+
+                    0,
+                  ],
+                },
+              },
+            },
+
+            {
+              $group: {
+                _id: null,
+
+                averageScore: {
+                  $avg: "$percentage",
+                },
+              },
+            },
+
+            {
+              $project: {
+                _id: 0,
+
+                averageScore: {
+                  $round: ["$averageScore", 1],
+                },
+              },
+            },
+          ],
+        },
+      },
+    ];
+
+    // =====================================================
+    // RUN ALL PIPELINES
+    // =====================================================
+
+    const [[qrResponse], [doctorResponse], [quizResponse]] = await Promise.all([
       QRScan.aggregate(qrPipeline),
+
       Doctor.aggregate(doctorPipeline),
+
+      QuizAttempt.aggregate(quizPipeline),
     ]);
+
+    // =====================================================
+    // QR DATA
+    // =====================================================
 
     const totalScans = qrResponse.totalScans[0]?.count || 0;
 
+    // =====================================================
+    // QUIZ DATA
+    // =====================================================
 
+    const quizStarts = quizResponse.quizStarts[0]?.count || 0;
+
+    const quizCompletions = quizResponse.quizCompletions[0]?.count || 0;
+
+    const averageQuizScore =
+      quizResponse.averageQuizScore[0]?.averageScore || 0;
+
+    // =====================================================
+    // RESPONSE
+    // =====================================================
 
     return res.status(200).json({
       success: true,
 
       data: {
+        // ===============================================
+        // QR
+        // ===============================================
+
         totalScans,
 
         deviceBreakDown: qrResponse.deviceBreakDown,
+
+        // ===============================================
+        // LOCATION
+        // ===============================================
 
         locationData: {
           byState: qrResponse.byState,
@@ -971,11 +965,31 @@ const getAdminDashboard = async (req, res) => {
           })),
         },
 
-          campaignPerformance: qrResponse.campaignPerformance,
-          doctorStats: doctorResponse.totalDoctorStats?.[0] || {},
-          doctorPageStats: doctorResponse.totalActiveDoctorsPages[0] || {},
-          topPerformingDoctors: doctorResponse.topPerformingDoctors || [],
+        // ===============================================
+        // CAMPAIGN
+        // ===============================================
 
+        campaignPerformance: qrResponse.campaignPerformance,
+
+        // ===============================================
+        // DOCTOR STATS
+        // ===============================================
+
+        doctorStats: doctorResponse.totalDoctorStats?.[0] || {},
+
+        doctorPageStats: doctorResponse.totalActiveDoctorsPages?.[0] || {},
+
+        topPerformingDoctors: doctorResponse.topPerformingDoctors || [],
+
+        // ===============================================
+        // QUIZ STATS
+        // ===============================================
+
+        quizStarts,
+
+        quizCompletions,
+
+        averageQuizScore,
       },
     });
   } catch (error) {
@@ -988,6 +1002,7 @@ const getAdminDashboard = async (req, res) => {
   }
 };
 
+
 module.exports = {
   getDashboardStats,
   getActivityOverTime,
@@ -995,5 +1010,5 @@ module.exports = {
   getDeviceBreakdown,
   getTopDoctors,
   getCampaignPerformance,
-  getAdminDashboard
+  getAdminDashboard,
 };

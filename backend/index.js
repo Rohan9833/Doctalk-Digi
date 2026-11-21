@@ -18,6 +18,7 @@ const analyticsRoutes = require("./Route/Analyticsroutes");
 const QrcodeRoutes = require("./Route/QrcodeRoutes");
 const mrRoutes = require("./Route/MrRoute");
 const UserRoutes = require("./Route/UserRoute.js");
+const Bulkupload = require("./Route/Bulkupload.js")
 const {trackQrScan} = require("./Controller/Qrcodecontroller.js")
 
 
@@ -28,6 +29,7 @@ app.use(cors({
       "http://localhost:5173",
       "http://127.0.0.1:5173",
       "https://duplex-slate-kilobyte.ngrok-free.dev",
+      "https://192.168.1.3:5173/"
     ],
   credentials: true,
 }));
@@ -43,6 +45,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/clients", clientRoutes);
 app.use("/api/campaigns", campaignRoutes);
 app.use("/api/doctors", doctorRoutes);
+app.use("/api/bulk", Bulkupload);
 app.use("/api/quizzes", quizRoutes);
 app.use("/api/attempts", quizAttemptRoutes);
 app.use("/api/analytics", analyticsRoutes);

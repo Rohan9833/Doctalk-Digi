@@ -40,7 +40,7 @@ exports.createAndSaveDoctorQr = async (req, res) => {
             })
         }
 
-        const url = `http://192.168.1.37:2468/api/doctors/change/${doctorId}`
+        const url = `http://192.168.1.3:2468/api/doctors/change/${doctorId}`
 
         const qrcode = await QRCode.toDataURL(url);
         const qrSvg = await QRCode.toString(url, {

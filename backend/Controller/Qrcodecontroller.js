@@ -163,7 +163,7 @@ const getAllQr = async (req, res) => {
       };
 
       const baseUrl =
-        process.env.QR_BASE_URL || "http://192.168.1.37:2468";
+        process.env.QR_BASE_URL || "http://192.168.1.3:2468";
 
       return {
         id: qr._id,
@@ -499,6 +499,93 @@ const createQr = async (req, res) => {
 };
 
 // =====================================================
+// Handle QR
+// =====================================================
+
+const handleQR = async (req, res) => {
+  try {
+    // ============================================================
+    // STEP 01 - GET SHORT CODE
+    // ============================================================
+
+    const { shortCode } = req.params;
+
+    // ============================================================
+    // STEP 02 - VALIDATE SHORT CODE
+    // ============================================================
+
+    if (!shortCode) {
+      return res.status(400).json({
+        success: false,
+        message: "QR short code is required.",
+      });
+    }
+
+    // ============================================================
+    // STEP 03 - FIND QR
+    // ============================================================
+
+    const qr = await QR.findOne({
+      shortCode: shortCode.toUpperCase(),
+    }).lean();
+
+    if (!qr) {
+      return res.status(404).json({
+        success: false,
+        message: "QR code not found.",
+      });
+    }
+
+    // ============================================================
+    // STEP 04 - CHECK QR STATUS
+    // ============================================================
+
+    if (qr.status !== "active") {
+      return res.status(400).json({
+        success: false,
+        message: "This QR code is not active.",
+      });
+    }
+
+    // ============================================================
+    // STEP 05 - CHECK EXPIRY
+    // ============================================================
+
+    if (qr.expiresAt && new Date(qr.expiresAt) < new Date()) {
+      return res.status(400).json({
+        success: false,
+        message: "This QR code has expired.",
+      });
+    }
+
+    // ============================================================
+    // STEP 06 - CHECK DESTINATION URL
+    // ============================================================
+
+    if (!qr.destinationUrl) {
+      return res.status(400).json({
+        success: false,
+        message: "Destination URL is not configured for this QR.",
+      });
+    }
+
+    // ============================================================
+    // STEP 07 - REDIRECT
+    // ============================================================
+
+    return res.redirect(qr.destinationUrl);
+  } catch (error) {
+    console.error("Handle QR Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to process QR code.",
+      error: error.message,
+    });
+  }
+};
+
+// =====================================================
 // get QR DASHBOARD
 // =====================================================
 
@@ -797,9 +884,8 @@ const trackQrScan = async (req, res) => {
     // ==========================================
     // 4. CHECK IF THIS IS A UNIQUE SCAN
     // ==========================================
-    // Unique means:
     //
-    // This IP has NEVER scanned this QR before.
+    // Unique means:
     //
     // Same IP + same QR
     //       → uniqueScan = false
@@ -842,7 +928,7 @@ const trackQrScan = async (req, res) => {
       doctor: qr.doctor,
       campaign: qr.campaign,
 
-      // Quiz
+      // Quiz Attempt
       quizAttempt: null,
 
       // Session
@@ -870,28 +956,131 @@ const trackQrScan = async (req, res) => {
     });
 
     // ==========================================
-    // 7. CHECK DESTINATION URL
+    // 7. CREATE QUIZ ATTEMPT
+    // ==========================================
+    //
+    // Agar QR ke saath quiz linked hai,
+    // toh ek QuizAttempt create hoga.
+    //
+    // Initial status:
+    // started
+    //
+    // Baad me quiz complete hone par
+    // isi attempt ko update karenge.
+    // ==========================================
+
+    let quizAttempt = null;
+
+    if (qr.quiz) {
+      // ----------------------------------------
+      // FIND QUIZ
+      // ----------------------------------------
+
+      const quiz = await Quiz.findById(qr.quiz)
+        .select("questions")
+        .lean();
+
+      if (!quiz) {
+        return res.status(404).json({
+          success: false,
+          message: "Quiz associated with this QR was not found.",
+        });
+      }
+
+      // ----------------------------------------
+      // GET TOTAL QUESTIONS
+      // ----------------------------------------
+
+      const totalQuestions = Array.isArray(quiz.questions)
+        ? quiz.questions.length
+        : 0;
+
+      // ----------------------------------------
+      // CREATE QUIZ ATTEMPT
+      // ----------------------------------------
+
+      quizAttempt = await QuizAttempt.create({
+        // Session
+        sessionId,
+
+        // Relations
+        doctor: qr.doctor,
+        campaign: qr.campaign,
+        quiz: qr.quiz,
+
+        // Location
+        city: deviceInfo.city || null,
+        state: deviceInfo.state || null,
+
+        // Network
+        ipAddress,
+
+        // Device
+        deviceType: deviceInfo.deviceType || "unknown",
+        userAgent: deviceInfo.userAgent || "unknown",
+
+        // Results
+        score: 0,
+        totalQuestions,
+        answers: [],
+
+        // Status
+        status: "started",
+
+        // Timing
+        startedAt: new Date(),
+        completedAt: null,
+        timeSpent: 0,
+      });
+
+      // ----------------------------------------
+      // LINK QUIZ ATTEMPT TO QR SCAN
+      // ----------------------------------------
+
+      await QRScan.findByIdAndUpdate(scan._id, {
+        quizAttempt: quizAttempt._id,
+      });
+    }
+
+    // ==========================================
+    // 8. CHECK DESTINATION URL
     // ==========================================
 
     if (!qr.destinationUrl) {
       return res.status(200).json({
         success: true,
+
         message:
           "QR scan registered, but destination URL is not configured.",
 
         data: {
           id: scan._id,
+
           qr: scan.qr,
+
           doctor: scan.doctor,
+
           campaign: scan.campaign,
+
           sessionId: scan.sessionId,
+
           uniqueScan: scan.uniqueScan,
+
+          quizAttempt: quizAttempt
+            ? {
+                id: quizAttempt._id,
+                quiz: quizAttempt.quiz,
+                status: quizAttempt.status,
+                totalQuestions: quizAttempt.totalQuestions,
+                startedAt: quizAttempt.startedAt,
+              }
+            : null,
         },
       });
     }
 
     // ==========================================
-    // 8. REDIRECT USER
+    // 9. REDIRECT USER
     // ==========================================
 
     return res.redirect(qr.destinationUrl);
@@ -1182,7 +1371,7 @@ const exportQrExcel = async (req, res) => {
     // BASE URL
     // ==========================================
 
-    const baseUrl = process.env.QR_BASE_URL || "http://192.168.1.37:2468";
+    const baseUrl = process.env.QR_BASE_URL || "http://192.168.1.3:2468";
 
     // ==========================================
     // CREATE EXCEL WORKBOOK

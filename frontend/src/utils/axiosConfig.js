@@ -1,21 +1,22 @@
+
 // src/utils/axiosConfig.js
 import axios from "axios";
 
-// Use your actual backend URL (not relative path)
-// For development on local network
-axios.defaults.baseURL = "http://192.168.1.15:2468";
-
-// OR if testing on same computer
-// axios.defaults.baseURL = 'http://localhost:2468/api';
+// Use Vite proxy for all API requests
+axios.defaults.baseURL = window.location.origin;
 
 // Add token to requests
 axios.interceptors.request.use(
   (config) => {
     const adminToken = localStorage.getItem("adminToken");
-    const token = localStorage.getItem("mrToken");
+    const mrToken = localStorage.getItem("mrToken");
+
+    const token = mrToken || adminToken;
+
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
     return config;
   },
   (error) => Promise.reject(error),
@@ -30,8 +31,9 @@ axios.interceptors.response.use(
       localStorage.removeItem("adminData");
       localStorage.removeItem("mrToken");
       localStorage.removeItem("mrData");
-      window.location.href = "/mr/login";
+      window.location.href = "/";
     }
+
     return Promise.reject(error);
   },
 );

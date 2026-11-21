@@ -1,43 +1,102 @@
 import React from "react";
 
-function Stepper() {
+const steps = [
+  {
+    number: 1,
+    title: "Upload Excel",
+    subtitle: "Upload your file",
+  },
+  {
+    number: 2,
+    title: "Validate Data",
+    subtitle: "Review & validate",
+  },
+  {
+    number: 3,
+    title: "Map Fields",
+    subtitle: "Map columns",
+  },
+  {
+    number: 4,
+    title: "Preview & Confirm",
+    subtitle: "Review & confirm",
+  },
+  {
+    number: 5,
+    title: "Import",
+    subtitle: "Import doctors",
+  },
+];
+
+function Stepper({ currentStep }) {
   return (
-    <div className="bg-white p-5 rounded-xl shadow-sm flex items-center justify-between">
+    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm px-5 py-4">
+      <div className="flex items-center justify-between">
+        {steps.map((step, index) => {
+          const isActive = currentStep === step.number;
+          const isCompleted = currentStep > step.number;
 
-      {[
-        "Upload Excel",
-        "Validate Data",
-        "Map Fields",
-        "Preview & Confirm",
-        "Import",
-      ].map((step, i) => (
-        <div key={i} className="flex items-center gap-2">
+          return (
+            <React.Fragment key={step.number}>
+              {/* STEP */}
+              <div className="flex items-center gap-3">
+                {/* NUMBER */}
+                <div
+                  className={`
+                    w-8 h-8 rounded-full flex items-center justify-center
+                    text-sm font-medium shrink-0 transition-all
+                    ${
+                      isActive
+                        ? "bg-indigo-600 text-white"
+                        : isCompleted
+                        ? "bg-indigo-100 text-indigo-600"
+                        : "bg-gray-100 text-gray-500"
+                    }
+                  `}
+                >
+                  {step.number}
+                </div>
 
-          <div
-            className={`w-7 h-7 flex items-center justify-center rounded-full text-sm font-medium
-            ${i === 1
-                ? "bg-indigo-600 text-white"
-                : "bg-gray-200 text-gray-600"
-              }`}
-          >
-            {i + 1}
-          </div>
+                {/* TEXT */}
+                <div>
+                  <p
+                    className={`
+                      text-sm font-medium
+                      ${
+                        isActive
+                          ? "text-gray-900"
+                          : isCompleted
+                          ? "text-gray-700"
+                          : "text-gray-500"
+                      }
+                    `}
+                  >
+                    {step.title}
+                  </p>
 
-          <div className="flex flex-col">
-            <span className="text-sm font-medium">{step}</span>
-            <span className="text-xs text-gray-400">
-              {i === 0 && "Upload your file"}
-              {i === 1 && "Review & validate"}
-              {i === 2 && "Map columns"}
-              {i === 3 && "Review & confirm"}
-              {i === 4 && "Import doctors"}
-            </span>
-          </div>
+                  <p className="text-xs text-gray-400">
+                    {step.subtitle}
+                  </p>
+                </div>
+              </div>
 
-          {i !== 4 && <div className="w-10 h-[1px] bg-gray-300 mx-2" />}
-        </div>
-      ))}
-
+              {/* CONNECTOR */}
+              {index < steps.length - 1 && (
+                <div
+                  className={`
+                    h-px flex-1 mx-5 transition-all
+                    ${
+                      currentStep > step.number
+                        ? "bg-indigo-300"
+                        : "bg-gray-200"
+                    }
+                  `}
+                />
+              )}
+            </React.Fragment>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -70,7 +70,7 @@ const DoctorProfileDashboard = ({ doctorData, setQrGenerated }) => {
         <img
           src={
             doctorData?.imageFilePath?.length > 0
-              ? `http://192.168.1.37:2468/${doctorData?.imageFilePath[0].filePath.replace(/\\/g, "/")}`
+              ? `http://192.168.1.3:2468/${doctorData?.imageFilePath[0].filePath.replace(/\\/g, "/")}`
               : "/default-avatar.png"
           }
           alt={doctorData.name}

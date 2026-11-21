@@ -34,10 +34,13 @@ const MRLogin = () => {
     setError('');
 
     try {
-      const response = await axios.post('/api/mr/auth/login', {
-        mrId: formData.mrId,
-        password: formData.password
-      });
+      const response = await axios.post(
+  `${window.location.origin}/api/mr/auth/login`,
+  {
+    mrId: formData.mrId,
+    password: formData.password
+  }
+);
 
       if (response.data.success) {
         // Store token

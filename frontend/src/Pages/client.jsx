@@ -53,7 +53,7 @@ function Clients() {
     const fetchClientsDashboard = async () => {
       try {
         const response = await axios.get(
-  "http://192.168.1.37:2468/api/clients/dashboard"
+  "http://192.168.1.3:2468/api/clients/dashboard"
 );
 
         console.log(response.data);

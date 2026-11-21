@@ -1,4 +1,3 @@
-
 import { MdOutlineCalendarMonth, MdPeopleAlt } from "react-icons/md";
 import axios from "axios";
 import { FaChevronDown } from "react-icons/fa";
@@ -18,11 +17,9 @@ function Uppersection() {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const response = await axios.get(
-          "/api/analytics/adminDashboard"
-        );
+        const response = await axios.get("/api/analytics/adminDashboard");
 
-        console.log(response.data);
+        console.log("yaha data a araha hai response", response);
 
         setStatdata(response.data.data);
       } catch (error) {
@@ -35,6 +32,8 @@ function Uppersection() {
     fetchDashboardData();
   }, []);
 
+  console.log("yaha data a araha hai", statdata);
+
   if (loading) {
     return (
       <div className="flex justify-center items-center h-40">
@@ -45,7 +44,10 @@ function Uppersection() {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Top bar */}
+      {/* =====================================================
+          TOP BAR
+      ===================================================== */}
+
       <div className="flex justify-between items-center">
         <div className="font-bold">
           <h1>Dashboard</h1>
@@ -73,12 +75,14 @@ function Uppersection() {
             customInput={
               <button className="flex items-center gap-2 cursor-pointer">
                 <span>
-                  {startDate.toLocaleDateString("en-IN", {
-                    timeZone: "Asia/Kolkata",
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
+                  {startDate
+                    ? startDate.toLocaleDateString("en-IN", {
+                        timeZone: "Asia/Kolkata",
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      })
+                    : "Select Start Date"}
 
                   {" - "}
 
@@ -99,20 +103,21 @@ function Uppersection() {
         </div>
       </div>
 
-      {/* Stats Row */}
+      {/* =====================================================
+          STATS ROW
+      ===================================================== */}
+
       <div className="grid grid-cols-6 gap-4">
-        {/* Total Doctors */}
+        {/* ===================================================
+            TOTAL DOCTORS
+        =================================================== */}
+
         <div className="flex flex-col gap-3 bg-white p-4 rounded-2xl">
           <div className="flex gap-2 items-center">
-            <MdPeopleAlt
-              size={40}
-              className="bg-purple-300 rounded p-1"
-            />
+            <MdPeopleAlt size={40} className="bg-purple-300 rounded p-1" />
 
             <span>
-              <p className="text-sm text-gray-600">
-                Total Doctors
-              </p>
+              <p className="text-sm text-gray-600">Total Doctors</p>
 
               <h1 className="font-bold text-2xl">
                 {statdata?.doctorStats?.totalDoctors ?? 0}
@@ -132,7 +137,10 @@ function Uppersection() {
           </p>
         </div>
 
-        {/* Active Doctor Pages */}
+        {/* ===================================================
+            ACTIVE DOCTOR PAGES
+        =================================================== */}
+
         <div className="flex flex-col gap-3 bg-white p-4 rounded-2xl">
           <div className="flex gap-2 items-center">
             <IoDocumentTextOutline
@@ -141,9 +149,7 @@ function Uppersection() {
             />
 
             <span>
-              <p className="text-sm text-gray-600">
-                Active Doctor Pages
-              </p>
+              <p className="text-sm text-gray-600">Active Doctor Pages</p>
 
               <h1 className="font-bold text-2xl">
                 {statdata?.doctorPageStats?.totalActiveDoctors ?? 0}
@@ -163,7 +169,10 @@ function Uppersection() {
           </p>
         </div>
 
-        {/* QR Scans */}
+        {/* ===================================================
+            TOTAL QR SCANS
+        =================================================== */}
+
         <div className="flex flex-col gap-3 bg-white p-4 rounded-2xl">
           <div className="flex gap-2 items-center">
             <IoQrCodeSharp
@@ -172,9 +181,7 @@ function Uppersection() {
             />
 
             <span>
-              <p className="text-sm text-gray-600">
-                Total QR Scans
-              </p>
+              <p className="text-sm text-gray-600">Total QR Scans</p>
 
               <h1 className="font-bold text-2xl">
                 {statdata?.totalScans ?? 0}
@@ -182,12 +189,13 @@ function Uppersection() {
             </span>
           </div>
 
-          <p className="text-sm text-gray-600">
-            Scan analytics
-          </p>
+          <p className="text-sm text-gray-600">Scan analytics</p>
         </div>
 
-        {/* Quiz Starts */}
+        {/* ===================================================
+            QUIZ STARTS
+        =================================================== */}
+
         <div className="flex flex-col gap-3 bg-white p-4 rounded-2xl">
           <div className="flex gap-2 items-center">
             <CiCircleChevRight
@@ -196,46 +204,41 @@ function Uppersection() {
             />
 
             <span>
-              <p className="text-sm text-gray-600">
-                Quiz Starts
-              </p>
+              <p className="text-sm text-gray-600">Quiz Starts</p>
 
               <h1 className="font-bold text-2xl">
-                {statdata?.quizStats?.starts ?? "-"}
+                {statdata?.quizStarts ?? 0}
               </h1>
             </span>
           </div>
 
-          <p className="text-sm text-gray-600">
-            Available soon
-          </p>
+          <p className="text-sm text-gray-600">Quiz attempts started</p>
         </div>
 
-        {/* Quiz Completions */}
+        {/* ===================================================
+            QUIZ COMPLETIONS
+        =================================================== */}
+
         <div className="flex flex-col gap-3 bg-white p-4 rounded-2xl">
           <div className="flex gap-2 items-center">
-            <MdPeopleAlt
-              size={40}
-              className="bg-purple-300 rounded p-1"
-            />
+            <MdPeopleAlt size={40} className="bg-purple-300 rounded p-1" />
 
             <span>
-              <p className="text-sm text-gray-600">
-                Quiz Completions
-              </p>
+              <p className="text-sm text-gray-600">Quiz Completions</p>
 
               <h1 className="font-bold text-2xl">
-                {statdata?.quizStats?.completions ?? "-"}
+                {statdata?.quizCompletions ?? 0}
               </h1>
             </span>
           </div>
 
-          <p className="text-sm text-gray-600">
-            Available soon
-          </p>
+          <p className="text-sm text-gray-600">Completed quizzes</p>
         </div>
 
-        {/* Avg Quiz Score */}
+        {/* ===================================================
+            AVG QUIZ SCORE
+        =================================================== */}
+
         <div className="flex flex-col gap-3 bg-white p-4 rounded-2xl">
           <div className="flex gap-2 items-center">
             <FaRegStar
@@ -244,19 +247,15 @@ function Uppersection() {
             />
 
             <span>
-              <p className="text-sm text-gray-600">
-                Avg. Quiz Score
-              </p>
+              <p className="text-sm text-gray-600">Avg. Quiz Score</p>
 
               <h1 className="font-bold text-2xl">
-                {statdata?.quizStats?.averageScore ?? "-"}
+                {statdata?.averageQuizScore ?? 0}%
               </h1>
             </span>
           </div>
 
-          <p className="text-sm text-gray-600">
-            Available soon
-          </p>
+          <p className="text-sm text-gray-600">Average completed quiz score</p>
         </div>
       </div>
     </div>
@@ -264,4 +263,3 @@ function Uppersection() {
 }
 
 export default Uppersection;
-

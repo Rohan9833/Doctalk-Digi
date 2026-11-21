@@ -28,7 +28,7 @@ router.get("/page/:slug", getDoctorPage);
 router.get("/getDoctorDashboard", getDoctorDashboardData);
 router.get("/saveQr/:doctorId", createAndSaveDoctorQr);
 
-router.get("/list", getDoctor);
+
 router.get("/change/:doctorId", doActionOnQr);
 router.get("/getDoctorDashboard", getDoctorDashboardData);
 router.delete("/:id", deleteDoctor);
@@ -49,6 +49,6 @@ router.post("/", upload.single("photo"), createDoctor);
 router.put("/:id", upload.single("photo"), updateDoctor);
 router.post("/:id/generate-qr", generateQR);
 // router.delete("/:id", restrictTo("superadmin", "admin"), deleteDoctor);
-router.get("/list", getDoctor);
+
 
 module.exports = router;

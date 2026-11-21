@@ -1,22 +1,30 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
 
-// https://vite.dev/config/
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import basicSsl from "@vitejs/plugin-basic-ssl";
+
 export default defineConfig({
-  plugins: [react(),  tailwindcss(),],
+  plugins: [
+    react(),
+    tailwindcss(),
+    basicSsl(),
+  ],
 
-server: {
-
+  server: {
     port: 5173,
-    host: true,
-    allowedHosts:["duplex-slate-kilobyte.ngrok-free.dev"],
+    host: "0.0.0.0",
+
+    allowedHosts: [
+      "duplex-slate-kilobyte.ngrok-free.dev",
+    ],
+
     proxy: {
-      '/api': {
-        target: 'http://localhost:2468:2468',
+      "/api": {
+        target: "http://127.0.0.1:2468",
         changeOrigin: true,
-        rewrite: (path) => path, // Keeps /api prefix
-      }
-    }
-  }
-})
+        secure: false,
+      },
+    },
+  },
+});

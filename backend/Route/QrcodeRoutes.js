@@ -15,6 +15,7 @@ const {
 router.get("/dashboard", getQRDashboard);
 router.get("/qr-scans-over-time", getQRScansOverTime);
 router.post("/create", createQr);
+
 router.get("/", getAllQr);
 router.post("/qrscan/:shortCode", trackQrScan);
 router.put("/edit/:qrId", updateQr);

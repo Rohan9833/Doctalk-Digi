@@ -1,6 +1,6 @@
 const Doctor = require("../Model/DoctorModel");
 const Campaign = require("../Model/CampaignModel");
-const QRScan = require("../Model/QRScanModel");
+
 const QuizAttempt = require("../Model/QuizAttemptModel");
 const QRCode = require("qrcode"); // npm i qrcode
 
@@ -217,70 +217,88 @@ const createDoctor = async (req, res) => {
       status,
     } = req.body;
 
-    if (!name)
-      return res
-        .status(400)
-        .json({ success: false, error: "name is required" });
+    // =====================================================
+    // VALIDATION
+    // =====================================================
 
-    const campaigns = await Campaign.find({
-      _id: { $in: campaignIds },
-    }).select("_id");
-
-    if (campaigns.length !== campaignIds.length) {
+    if (!name) {
       return res.status(400).json({
         success: false,
-        message: "One or more campaign IDs are invalid",
+        message: "Doctor name is required",
       });
     }
 
-    // Build slug — ensure uniqueness
-    let baseSlug = name
-      .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .trim()
-      .replace(/\s+/g, "-");
+    // =====================================================
+    // CAMPAIGN VALIDATION
+    // =====================================================
 
-    let slug = baseSlug;
-    let slugTaken = await Doctor.findOne({ pageSlug: slug });
-    let counter = 1;
-    while (slugTaken) {
-      slug = `${baseSlug}-${counter++}`;
-      slugTaken = await Doctor.findOne({ pageSlug: slug });
+    let validCampaignIds = [];
+
+    if (campaignIds && campaignIds.length > 0) {
+      const campaigns = await Campaign.find({
+        _id: { $in: campaignIds },
+      }).select("_id");
+
+      if (campaigns.length !== campaignIds.length) {
+        return res.status(400).json({
+          success: false,
+          message: "One or more campaign IDs are invalid",
+        });
+      }
+
+      validCampaignIds = campaigns.map((campaign) => campaign._id);
     }
 
+    // =====================================================
+    // GENERATE DOCTOR ID
+    // =====================================================
+
+    const doctorId = await generateDoctorId();
+
+    // =====================================================
+    // CREATE DOCTOR
+    // =====================================================
+
     const doctor = await Doctor.create({
-      doctorId: generateDoctorId(),
+      doctorId,
       name,
-      specialty,
-      clinic,
-      qualification,
-      registrationNumber,
-      email,
-      mobile,
-      address,
-      campaign: campaignIds,
-      status,
-      city,
-      state,
-      pageSlug: slug,
-      photo: req.file?.path || null,
+      specialty: specialty || null,
+      qualification: qualification || null,
+
+      // IMPORTANT:
+      // Request field = registrationNumber
+      // Database field = registrationNo
+      registrationNo: registrationNumber || null,
+
+      email: email || null,
+      mobile: mobile || null,
+      address: address || null,
+      clinic: clinic || null,
+      city: city || null,
+      state: state || null,
+
+      campaign: validCampaignIds,
+
+      status: status || "active",
     });
 
-    // Link doctor to campaign
-    await Campaign.updateMany(
-      {
-        _id: { $in: campaignIds },
-      },
-      {
-        $addToSet: {
-          doctors: doctor._id,
-        },
-      },
-    );
+    // =====================================================
+    // RESPONSE
+    // =====================================================
 
-    res.status(201).json({ success: true, data: doctor });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return res.status(201).json({
+      success: true,
+      message: "Doctor created successfully",
+      data: doctor,
+    });
+  } catch (error) {
+    console.error("Create Doctor Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to create doctor",
+      error: error.message,
+    });
   }
 };
 

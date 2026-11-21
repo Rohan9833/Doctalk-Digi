@@ -567,7 +567,7 @@ const sendConsent = async (req, res) => {
 
     // ── Build consent page link ───────────────────────────
     // Doctor clicks this → opens the consent form page
-    const consentLink = `http://192.168.1.37:5173/consent/${rawToken}`;
+const consentLink = `${process.env.FRONTEND_URL}/consent/${rawToken}`;
 
     // ── Send email ────────────────────────────────────────
     await sendConsentEmail({

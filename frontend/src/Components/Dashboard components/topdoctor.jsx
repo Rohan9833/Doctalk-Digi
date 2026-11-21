@@ -106,14 +106,15 @@
 // export default TopDoctorsCard;
 import React from "react";
 import { Info } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+
 
 function TopDoctorsCard({ data }) {
-
   const doctors = data?.topPerformingDoctors || [];
+const navigate = useNavigate();
 
   return (
     <div className="bg-white rounded-2xl shadow-sm p-2 w-full">
-
       {/* Header */}
       <div className="flex items-center gap-2">
         <h2 className="text-lg font-semibold text-gray-800 mb-4">
@@ -135,14 +136,9 @@ function TopDoctorsCard({ data }) {
       <div className="space-y-2">
         {doctors.length > 0 ? (
           doctors.map((doc) => (
-            <div
-              key={doc._id}
-              className="flex justify-between items-center"
-            >
-
+            <div key={doc._id} className="flex justify-between items-center">
               {/* Left */}
               <div className="flex items-center gap-3">
-
                 {/* Doctor Initial */}
                 <div
                   className="
@@ -179,7 +175,6 @@ function TopDoctorsCard({ data }) {
 
               {/* Right */}
               <div className="flex items-center gap-3">
-
                 {/* Progress Bar */}
                 <div className="w-12 bg-gray-200 rounded-full h-2">
                   <div
@@ -194,9 +189,7 @@ function TopDoctorsCard({ data }) {
                 <span className="text-sm text-gray-700 w-12 text-right">
                   {doc.performanceScore}%
                 </span>
-
               </div>
-
             </div>
           ))
         ) : (
@@ -208,11 +201,13 @@ function TopDoctorsCard({ data }) {
 
       {/* Button */}
       <div className="flex justify-center">
-        <button className="mt-2 border border-indigo-300 text-indigo-600 px-3 py-2 rounded-lg text-sm hover:bg-indigo-50 transition">
+        <button
+          onClick={() => navigate("/admin/doctors")}
+          className="mt-2 border border-indigo-300 text-indigo-600 px-3 py-2 rounded-lg text-sm hover:bg-indigo-50 transition"
+        >
           View All Doctors
         </button>
       </div>
-
     </div>
   );
 }
