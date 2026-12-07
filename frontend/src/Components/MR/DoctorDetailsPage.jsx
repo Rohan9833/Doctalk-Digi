@@ -1,7 +1,7 @@
 import { useEffect,useState } from "react";
 import { useNavigate,useParams } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft,Mail,MapPin,Building2,CalendarDays,ShieldCheck,Edit3 } from "lucide-react";
+import { ArrowLeft,Mail,Building2,ShieldCheck,Edit3 } from "lucide-react";
 const status={accepted:["Accepted","bg-emerald-50 text-emerald-700"],sent:["Sent","bg-amber-50 text-amber-700"],not_sent:["Not sent","bg-slate-100 text-slate-600"],expired:["Expired","bg-rose-50 text-rose-700"]};
 export default function DoctorDetailsPage(){
  const {id}=useParams(),navigate=useNavigate();const [doctor,setDoctor]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState("");
