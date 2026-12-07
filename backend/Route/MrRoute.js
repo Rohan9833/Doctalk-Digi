@@ -21,7 +21,7 @@ const {
 const upload = require("../middleware/multer");
 
 router.post("/doctorDetailsUpload/:id", upload.array("images", 7), addDoctorDetails);
-router.post("/mrAddDoctor", mrAddDoctor)
+router.post("/mrAddDoctor", protectMr, mrAddDoctor)
 
 // Auth
 router.post("/auth/login", mrLogin);
