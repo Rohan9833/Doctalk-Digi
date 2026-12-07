@@ -1,0 +1,24 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { Search, Eye, Mail, RefreshCw } from "lucide-react";
+
+const labels={accepted:"Accepted",sent:"Sent",not_sent:"Not sent",expired:"Expired"};
+const styles={accepted:"bg-emerald-50 text-emerald-700",sent:"bg-amber-50 text-amber-700",not_sent:"bg-slate-100 text-slate-600",expired:"bg-rose-50 text-rose-700"};
+export default function ConsentStatus(){
+ const [doctors,setDoctors]=useState([]),[loading,setLoading]=useState(true),[search,setSearch]=useState(""),[filter,setFilter]=useState("all"),[error,setError]=useState("");
+ const navigate=useNavigate();
+ const load=()=>{setLoading(true);axios.get("/api/mr/doctors",{params:{limit:100},headers:{Authorization:`Bearer ${localStorage.getItem("mrToken")}`}}).then(r=>setDoctors(r.data.data||[])).catch(e=>setError(e.response?.data?.error||"Could not load consent records")).finally(()=>setLoading(false));};
+ useEffect(()=>{load();},[]);
+ const counts=useMemo(()=>({all:doctors.length,accepted:doctors.filter(d=>d.consentStatus==="accepted").length,sent:doctors.filter(d=>d.consentStatus==="sent").length,not_sent:doctors.filter(d=>d.consentStatus==="not_sent").length,expired:doctors.filter(d=>d.consentStatus==="expired").length}),[doctors]);
+ const visible=doctors.filter(d=>(filter==="all"||d.consentStatus===filter)&&[d.name,d.email,d.specialty,d.city].some(v=>(v||"").toLowerCase().includes(search.toLowerCase())));
+ return <div className="space-y-6">
+  <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-semibold text-blue-600">CONSENT MANAGEMENT</p><h1 className="text-2xl font-bold text-slate-900 mt-1">Consent status</h1><p className="text-slate-500 mt-1">Track which doctors have received and accepted your consent request.</p></div><button onClick={load} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700"><RefreshCw size={16}/>Refresh</button></div>
+  <div className="grid grid-cols-2 xl:grid-cols-5 gap-3">{Object.entries({all:"All doctors",not_sent:"Not sent",sent:"Sent",accepted:"Accepted",expired:"Expired"}).map(([key,label])=><button key={key} onClick={()=>setFilter(key)} className={`text-left bg-white rounded-xl border p-4 ${filter===key?"border-blue-500 ring-2 ring-blue-100":"border-slate-200"}`}><p className="text-sm text-slate-500">{label}</p><p className="text-2xl font-bold text-slate-900 mt-1">{counts[key]}</p></button>)}</div>
+  <div className="bg-white rounded-xl border border-slate-200 overflow-hidden"><div className="p-4 border-b flex flex-col sm:flex-row gap-3 justify-between"><div className="relative flex-1 max-w-md"><Search className="absolute left-3 top-3 w-4 h-4 text-slate-400"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search doctor, email or city" className="w-full border rounded-lg pl-9 pr-3 py-2.5 text-sm"/></div><span className="text-sm text-slate-500 self-center">{visible.length} records</span></div>
+   {error&&<p className="p-4 text-sm text-rose-600">{error}</p>}
+   {loading?<p className="p-10 text-center text-slate-500">Loading consent records…</p>:<div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-slate-50 text-slate-500 uppercase text-xs"><tr>{["Doctor","Contact","Location","Consent status","Sent on","Actions"].map(x=><th key={x} className="px-5 py-3 text-left font-semibold">{x}</th>)}</tr></thead><tbody className="divide-y">{visible.map(d=><tr key={d._id} className="hover:bg-slate-50"><td className="px-5 py-4"><p className="font-semibold text-slate-900">{d.name}</p><p className="text-xs text-slate-500">{d.specialty||"Specialty not set"}</p></td><td className="px-5 py-4 text-slate-600">{d.email||"—"}<p className="text-xs text-slate-400">{d.mobile||""}</p></td><td className="px-5 py-4 text-slate-600">{[d.city,d.state].filter(Boolean).join(", ")||"—"}</td><td className="px-5 py-4"><span className={`px-2.5 py-1 rounded-full text-xs font-medium ${styles[d.consentStatus]||styles.not_sent}`}>{labels[d.consentStatus]||"Not sent"}</span></td><td className="px-5 py-4 text-slate-600">{d.consentSentAt?new Date(d.consentSentAt).toLocaleDateString():"—"}</td><td className="px-5 py-4"><div className="flex gap-3"><button title="View details" onClick={()=>navigate(`/mr/doctors/${d._id}`)} className="text-blue-600"><Eye size={17}/></button>{d.consentStatus!=="accepted"&&<button title="Send consent" onClick={()=>navigate("/mr/send-consent",{state:{selectedDoctorId:d._id}})} className="text-emerald-600"><Mail size={17}/></button>}</div></td></tr>)}
+   {visible.length===0&&<tr><td colSpan="6" className="px-5 py-12 text-center text-slate-500">No doctors match this filter.</td></tr>}</tbody></table></div>}
+  </div>
+ </div>;
+}
