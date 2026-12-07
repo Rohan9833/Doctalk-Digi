@@ -1,0 +1,9 @@
+import { useState } from "react";
+import { UserRound,MapPin,ShieldCheck } from "lucide-react";
+export default function MRSettings(){
+ const [mr]=useState(()=>{try{return JSON.parse(localStorage.getItem("mrData")||"{}")}catch{return {}}});
+ return <div className="max-w-4xl space-y-6"><div><p className="text-sm font-semibold text-blue-600">ACCOUNT</p><h1 className="text-2xl font-bold text-slate-900 mt-1">Settings</h1><p className="text-slate-500 mt-1">Review your Medical Representative account information.</p></div>
+ <section className="bg-white border border-slate-200 rounded-2xl p-6"><div className="flex items-center gap-3 border-b pb-5"><div className="p-3 bg-blue-50 text-blue-600 rounded-xl"><UserRound/></div><div><h2 className="font-semibold text-slate-900">Profile information</h2><p className="text-sm text-slate-500">Details associated with your MR login</p></div></div><dl className="grid sm:grid-cols-2 gap-5 pt-5">{[["Name",mr.mrName],["MR ID",mr.mrId],["Headquarters",mr.HQ],["Region",mr.region],["Zone",mr.zone]].map(([k,v])=><div key={k}><dt className="text-xs uppercase tracking-wide text-slate-500">{k}</dt><dd className="mt-1 font-medium text-slate-900">{v||"Not available"}</dd></div>)}</dl></section>
+ <section className="bg-white border border-slate-200 rounded-2xl p-6 flex gap-4"><div className="p-3 h-fit bg-emerald-50 text-emerald-600 rounded-xl"><ShieldCheck/></div><div><h2 className="font-semibold text-slate-900">Account security</h2><p className="text-sm text-slate-500 mt-1">Your session is protected by the MR login token. For password changes or account updates, contact your administrator.</p></div></section>
+ </div>;
+}
