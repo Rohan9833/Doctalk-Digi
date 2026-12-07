@@ -1,9 +1,11 @@
 // src/components/MR/Dashboard.jsx
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Users, MailCheck, Activity, TrendingUp, Pencil } from 'lucide-react';
+import { Users, MailCheck, Activity, TrendingUp, ArrowRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   const [stats, setStats] = useState({
     totalDoctors: 0,
     consentSent: 0,
@@ -26,12 +28,12 @@ const Dashboard = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       
-      const doctors = doctorsRes.data.data;
+      const doctors = doctorsRes.data.data || [];
       
       // Calculate stats
       const consentSent = doctors.filter(d => d.consentStatus === 'sent').length;
       const consentAccepted = doctors.filter(d => d.consentStatus === 'accepted').length;
-      const pendingConsent = doctors.filter(d => d.consentStatus === 'not_sent').length;
+      const pendingConsent = doctors.filter(d => ['not_sent', 'sent', 'expired'].includes(d.consentStatus)).length;
       
       setStats({
         totalDoctors: doctors.length,
@@ -56,7 +58,7 @@ const Dashboard = () => {
       value: stats.totalDoctors,
       icon: Users,
       color: 'bg-blue-500',
-      change: '+12%',
+      change: 'Assigned to you',
       changeType: 'increase'
     },
     {
@@ -64,7 +66,7 @@ const Dashboard = () => {
       value: stats.consentSent,
       icon: MailCheck,
       color: 'bg-yellow-500',
-      change: '+5%',
+      change: 'Awaiting response',
       changeType: 'increase'
     },
     {
@@ -72,7 +74,7 @@ const Dashboard = () => {
       value: stats.consentAccepted,
       icon: Activity,
       color: 'bg-green-500',
-      change: '+8%',
+      change: 'Consent received',
       changeType: 'increase'
     },
     {
@@ -80,7 +82,7 @@ const Dashboard = () => {
       value: stats.pendingConsent,
       icon: TrendingUp,
       color: 'bg-purple-500',
-      change: '-3%',
+      change: 'Follow-up needed',
       changeType: 'decrease'
     }
   ];
@@ -117,11 +119,11 @@ const Dashboard = () => {
               </div>
               <div className="mt-4">
                 <span className={`text-xs font-medium ${
-                  stat.changeType === 'increase' ? 'text-green-600' : 'text-red-600'
+                  stat.changeType === 'increase' ? 'text-green-600' : stat.changeType === 'decrease' ? 'text-red-600' : 'text-slate-500'
                 }`}>
                   {stat.change}
                 </span>
-                <span className="text-xs text-gray-500 ml-1">vs last month</span>
+                <span className="text-xs text-gray-500 ml-1">status overview</span>
               </div>
             </div>
           );
@@ -168,8 +170,8 @@ const Dashboard = () => {
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm">
-                    <button className="text-blue-600 hover:text-blue-800 font-medium">
-                      View Details
+                    <button onClick={() => navigate(`/mr/doctors/${doctor._id}`)} className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-medium">
+                      View Details <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </td>
                 </tr>
