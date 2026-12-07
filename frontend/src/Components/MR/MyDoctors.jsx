@@ -1,23 +1,30 @@
 // src/components/MR/MyDoctors.jsx
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { Search, Eye, Mail, ChevronLeft, ChevronRight, Pencil, UserPlus, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 // 1. Import your Medical Image Uploader component here
 import MedicalImageUploader from '../ui/MedicalImageUploader';
-import { Search, Filter, Eye, Mail, ChevronLeft, ChevronRight, Pencil, UserPlus } from 'lucide-react';
 
 const MyDoctors = () => {
   const navigate = useNavigate();
   const [doctors, setDoctors] = useState([]);
-  const [filteredDoctors, setFilteredDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalDoctors, setTotalDoctors] = useState(0);
+  const itemsPerPage = 20;
 
   // State to manage which doctor's uploader is open
   const [activeUploadDoctorId, setActiveUploadDoctorId] = useState(null);
+
+  // Doctor whose images are being viewed (eye button)
+  const [viewDoctor, setViewDoctor] = useState(null);
+  const getImageUrl = (img) => `http://localhost:2468/${img.filePath.replace(/\\/g, '/')}`;
+
+  // ── Add Doctor form state ─────────────────────────────
   const [addForm, setAddForm] = useState({
     name: '', specialty: '', qualification: '', registrationNo: '',
     email: '', mobile: '', clinic: '', city: '', state: '', address: '', campaignId: ''
@@ -31,7 +38,7 @@ const MyDoctors = () => {
     const token = localStorage.getItem('mrToken');
     axios.get('/api/mr/campaigns', { headers: { Authorization: `Bearer ${token}` } })
       .then(res => setCampaigns(res.data.data || []))
-      .catch(() => { });
+      .catch(() => {});
   }, []);
 
   const handleAddChange = (e) => setAddForm({ ...addForm, [e.target.name]: e.target.value });
@@ -55,49 +62,41 @@ const MyDoctors = () => {
   };
 
   const inputCls = "w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
-  useEffect(() => {
-    fetchDoctors();
-  }, []);
 
-  useEffect(() => {
-    filterDoctors();
-  }, [searchTerm, statusFilter, doctors]);
-
+  // ── Server-side pagination: fetch only this page's 20 ──
   const fetchDoctors = async () => {
     try {
       const token = localStorage.getItem('mrToken');
       const response = await axios.get('/api/mr/doctors', {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        params: {
+          page: currentPage,
+          limit: itemsPerPage,
+          search: searchTerm,
+          consentStatus: statusFilter
+        }
       });
       setDoctors(response.data.data);
-      setFilteredDoctors(response.data.data);
+      setTotalPages(response.data.pagination?.totalPages ?? 1);
+      setTotalDoctors(response.data.pagination?.total ?? response.data.data.length);
     } catch (err) {
       console.error('Failed to fetch doctors', err);
     } finally {
-      loading && setLoading(false);
+      setLoading(false);
     }
   };
 
-  const filterDoctors = () => {
-    let filtered = [...doctors];
+  // Fetch when the page changes
+  useEffect(() => {
+    fetchDoctors();
+  }, [currentPage]);
 
-    // Search filter
-    if (searchTerm) {
-      filtered = filtered.filter(doctor =>
-        doctor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        doctor.specialty?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        doctor.city?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    // Status filter
-    if (statusFilter !== 'all') {
-      filtered = filtered.filter(doctor => doctor.consentStatus === statusFilter);
-    }
-
-    setFilteredDoctors(filtered);
-    setCurrentPage(1);
-  };
+  // Search / status change goes back to page 1 (page change above then fetches;
+  // if already on page 1, fetch directly)
+  useEffect(() => {
+    if (currentPage === 1) fetchDoctors();
+    else setCurrentPage(1);
+  }, [searchTerm, statusFilter]);
 
   const handleSendConsent = (doctorId) => {
     navigate('/mr/send-consent', { state: { selectedDoctorId: doctorId } });
@@ -114,10 +113,9 @@ const MyDoctors = () => {
     return <span className={`px-2 py-1 text-xs rounded-full ${config.color}`}>{config.label}</span>;
   };
 
-  // Pagination
-  const totalPages = Math.ceil(filteredDoctors.length / itemsPerPage);
+  // Pagination display numbers (server-side: doctors holds only this page)
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedDoctors = filteredDoctors.slice(startIndex, startIndex + itemsPerPage);
+  const paginatedDoctors = doctors;
 
   if (loading) {
     return (
@@ -133,8 +131,10 @@ const MyDoctors = () => {
         <h1 className="text-2xl font-bold text-gray-800">My Doctors</h1>
         <p className="text-gray-600 mt-1">Manage and track consent status of your assigned doctors</p>
       </div>
+
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         <div className="w-full lg:w-3/4 min-w-0">
+
           {/* Filters */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6">
             <div className="flex flex-col md:flex-row gap-4">
@@ -200,14 +200,13 @@ const MyDoctors = () => {
                       <td className="px-6 py-4">
                         <div className="flex gap-2">
                           <button
-                            onClick={() => navigate(`/mr/doctors/${doctor._id}`)}
+                            onClick={() => setViewDoctor(doctor)}
                             className="p-1 text-blue-600 hover:text-blue-800"
                             title="View Details"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
 
-                          {/* 2. Modified Pencil Click to activate modal overlay state instead of navigating */}
                           <button
                             onClick={() => setActiveUploadDoctorId(doctor._id)}
                             className="p-1 text-green-600 hover:text-green-800"
@@ -229,35 +228,63 @@ const MyDoctors = () => {
                       </td>
                     </tr>
                   ))}
+                  {paginatedDoctors.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-6 py-10 text-center text-sm text-gray-500">
+                        No doctors found.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
 
             {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
-                <button
-                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                  disabled={currentPage === 1}
-                  className="p-2 text-gray-500 hover:text-gray-700 disabled:opacity-50"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
+            {totalDoctors > 0 && (
+              <div className="px-6 py-4 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-3">
                 <span className="text-sm text-gray-600">
-                  Page {currentPage} of {totalPages}
+                  Showing {startIndex + 1}–{startIndex + doctors.length} of {totalDoctors} doctors
                 </span>
-                <button
-                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                  disabled={currentPage === totalPages}
-                  className="p-2 text-gray-500 hover:text-gray-700 disabled:opacity-50"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
+
+                {totalPages > 1 && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                      disabled={currentPage === 1}
+                      className="p-2 text-gray-500 hover:text-gray-700 disabled:opacity-50"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                      <button
+                        key={page}
+                        onClick={() => setCurrentPage(page)}
+                        className={`w-8 h-8 text-sm rounded-lg ${
+                          page === currentPage
+                            ? 'bg-blue-600 text-white'
+                            : 'text-gray-600 hover:bg-gray-100'
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    ))}
+
+                    <button
+                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                      disabled={currentPage === totalPages}
+                      className="p-2 text-gray-500 hover:text-gray-700 disabled:opacity-50"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
         </div>
 
+        {/* Add Doctor — right side, 25% */}
         <aside className="w-full lg:w-1/4 shrink-0 bg-white rounded-xl shadow-sm border border-gray-100 p-4 lg:sticky lg:top-6">
           <div className="flex items-center gap-2 mb-4">
             <UserPlus className="w-5 h-5 text-blue-600" />
@@ -287,19 +314,51 @@ const MyDoctors = () => {
             </button>
           </form>
         </aside>
-
       </div>
+
+      {/* VIEW IMAGES POPUP */}
+      {viewDoctor && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm"
+          onClick={() => setViewDoctor(null)}
+        >
+          <div
+            className="w-full max-w-3xl bg-white rounded-2xl shadow-xl p-6 max-h-[85vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-gray-800">{viewDoctor.name} — Images</h2>
+              <button onClick={() => setViewDoctor(null)} className="p-1 text-gray-500 hover:text-gray-700">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {viewDoctor.imageFilePath?.length > 0 ? (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                {viewDoctor.imageFilePath.map((img, i) => (
+                  <a key={i} href={getImageUrl(img)} target="_blank" rel="noreferrer">
+                    <img src={getImageUrl(img)} alt={img.fileName} className="w-full h-40 object-cover rounded-lg border border-gray-200" />
+                    <p className="text-xs text-gray-500 mt-1 truncate">{img.fileName}</p>
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <p className="text-center text-gray-500 py-10">No images uploaded for this doctor yet.</p>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 3. DYNAMIC MODAL OVERLAY: Shows when an activeUploadDoctorId is present */}
       {activeUploadDoctorId && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-200"
-          onClick={() => setActiveUploadDoctorId(null)} // Click outside to close
+          onClick={() => setActiveUploadDoctorId(null)}
         >
           <div
             className="w-full max-w-2xl transform transition-transform"
-            onClick={(e) => e.stopPropagation()} // Stop overlay click events inside the card
+            onClick={(e) => e.stopPropagation()}
           >
-            {/* Render Image Portal and handle closing state layout */}
             <MedicalImageUploader
               doctorId={activeUploadDoctorId}
               onClose={() => setActiveUploadDoctorId(null)}

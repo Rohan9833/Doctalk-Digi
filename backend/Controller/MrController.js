@@ -342,7 +342,9 @@ const uniqueSlug = async (base) => {
 // ════════════════════════════════════════════════
 const getMyDoctors = async (req, res) => {
   try {
-    const { search, consentStatus } = req.query;
+    const { search, consentStatus, page = 1, limit = 20 } = req.query;
+const pageNum = Math.max(parseInt(page) || 1, 1);
+const limitNum = Math.min(parseInt(limit) || 20, 100);
 
     const filter = { mr: req.mr._id };
     if (consentStatus && consentStatus !== "all")
@@ -350,17 +352,31 @@ const getMyDoctors = async (req, res) => {
     if (search) {
       filter.$or = [
         { name: { $regex: search, $options: "i" } },
-        { clinic: { $regex: search, $options: "i" } },
-        { city: { $regex: search, $options: "i" } },
+{ specialty: { $regex: search, $options: "i" } },
+{ clinic: { $regex: search, $options: "i" } },
+{ city: { $regex: search, $options: "i" } },
       ];
     }
 
-    const doctors = await Doctor.find(filter)
-      .sort({ name: 1 })
-      .populate("campaign", "name therapyArea brand")
-      .lean();
+    const total = await Doctor.countDocuments(filter);
 
-    res.status(200).json({ success: true, data: doctors });
+const doctors = await Doctor.find(filter)
+  .sort({ name: 1 })
+  .populate("campaign", "name therapyArea brand")
+  .skip((pageNum - 1) * limitNum)
+  .limit(limitNum)
+  .lean();
+
+res.status(200).json({
+  success: true,
+  data: doctors,
+  pagination: {
+    total,
+    page: pageNum,
+    limit: limitNum,
+    totalPages: Math.ceil(total / limitNum),
+  },
+});
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
