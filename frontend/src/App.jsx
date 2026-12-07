@@ -28,7 +28,6 @@ import ConsentSuccess from './Components/Doctor/ConsentSuccess';
 // import ConfirmConsent from './Components/Doctor/ConfirmConsent';
 import LoginSelection from './Components/LoginSelection';
 import DoctorDashboard from './Components/Doctor/Dashboard';
-import DoctorDetailUpload from './Components/MR/DoctorDetails';
 
 
 import QrCode from "./Pages/QrCode"
