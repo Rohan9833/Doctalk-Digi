@@ -1,10 +1,9 @@
 // src/components/MR/MyDoctors.jsx
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Search, Eye, Mail, ChevronLeft, ChevronRight, Pencil, UserPlus, X } from 'lucide-react';
+import { Search, Eye, Mail, ChevronLeft, ChevronRight, UserPlus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 // 1. Import your Medical Image Uploader component here
-import MedicalImageUploader from '../ui/MedicalImageUploader';
 
 const MyDoctors = () => {
   const navigate = useNavigate();
@@ -17,13 +16,7 @@ const MyDoctors = () => {
   const [totalDoctors, setTotalDoctors] = useState(0);
   const itemsPerPage = 20;
 
-  // State to manage which doctor's uploader is open
-  const [activeUploadDoctorId, setActiveUploadDoctorId] = useState(null);
-
-  // Doctor whose images are being viewed (eye button)
-  const [viewDoctor, setViewDoctor] = useState(null);
-  const getImageUrl = (img) => img.filePath?.startsWith('http') ? img.filePath : `${window.location.origin}/${String(img.filePath || '').replace(/\\/g, '/')}`;
-
+  // Doctor details are opened as a full page so all actions stay connected.
   // ── Add Doctor form state ─────────────────────────────
   const [addForm, setAddForm] = useState({
     name: '', specialty: '', qualification: '', registrationNo: '',
@@ -318,56 +311,6 @@ const MyDoctors = () => {
         </aside>
       </div>
 
-      {/* VIEW IMAGES POPUP */}
-      {viewDoctor && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm"
-          onClick={() => setViewDoctor(null)}
-        >
-          <div
-            className="w-full max-w-3xl bg-white rounded-2xl shadow-xl p-6 max-h-[85vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-gray-800">{viewDoctor.name} — Images</h2>
-              <button onClick={() => setViewDoctor(null)} className="p-1 text-gray-500 hover:text-gray-700">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {viewDoctor.imageFilePath?.length > 0 ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                {viewDoctor.imageFilePath.map((img, i) => (
-                  <a key={i} href={getImageUrl(img)} target="_blank" rel="noreferrer">
-                    <img src={getImageUrl(img)} alt={img.fileName} className="w-full h-40 object-cover rounded-lg border border-gray-200" />
-                    <p className="text-xs text-gray-500 mt-1 truncate">{img.fileName}</p>
-                  </a>
-                ))}
-              </div>
-            ) : (
-              <p className="text-center text-gray-500 py-10">No images uploaded for this doctor yet.</p>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* 3. DYNAMIC MODAL OVERLAY: Shows when an activeUploadDoctorId is present */}
-      {activeUploadDoctorId && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-200"
-          onClick={() => setActiveUploadDoctorId(null)}
-        >
-          <div
-            className="w-full max-w-2xl transform transition-transform"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <MedicalImageUploader
-              doctorId={activeUploadDoctorId}
-              onClose={() => setActiveUploadDoctorId(null)}
-            />
-          </div>
-        </div>
-      )}
 
     </div>
   );
