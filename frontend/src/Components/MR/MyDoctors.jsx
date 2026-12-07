@@ -1,7 +1,7 @@
 // src/components/MR/MyDoctors.jsx
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Search, Eye, Mail, ChevronLeft, ChevronRight, UserPlus } from 'lucide-react';
+import { Search, Eye, Pencil, Mail, ChevronLeft, ChevronRight, UserPlus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 // 1. Import your Medical Image Uploader component here
 
@@ -71,7 +71,7 @@ const MyDoctors = () => {
       });
       setDoctors(response.data.data || []);
       setTotalPages(response.data.pagination?.totalPages ?? 1);
-      setTotalDoctors(response.data.pagination?.total ?? response.data.data.length);
+      setTotalDoctors(response.data.pagination?.total ?? (response.data.data || []).length);
     } catch (err) {
       console.error('Failed to fetch doctors', err);
     } finally {
@@ -152,7 +152,6 @@ const MyDoctors = () => {
                   <option value="sent">Sent</option>
                   <option value="not_sent">Not Sent</option>
                   <option value="expired">Expired</option>
-                  <option value="expired">Expired</option>
                 </select>
               </div>
             </div>
@@ -203,9 +202,9 @@ const MyDoctors = () => {
                           </button>
 
                           <button
-                            onClick={() => setActiveUploadDoctorId(doctor._id)}
+                            onClick={() => navigate(`/mr/doctors/${doctor._id}`)}
                             className="p-1 text-green-600 hover:text-green-800"
-                            title="Edit Doctor Records"
+                            title="View / edit doctor details"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
