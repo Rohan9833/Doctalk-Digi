@@ -13,6 +13,7 @@ const sendEmailViaBrevo = require("../utils/brevoEmail");
 
 const Campaign = require("../Model/CampaignModel");
 const BASE_URL = process.env.BASE_URL || "https://quiz.pharma.com";
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
 // const Mr       = require("../Model/MrModel");
 
 const signMrToken = (id, mrId) =>
@@ -583,7 +584,7 @@ const sendConsent = async (req, res) => {
 
     // ── Build consent page link ───────────────────────────
     // Doctor clicks this → opens the consent form page
-const consentLink = `${process.env.FRONTEND_URL}/consent/${rawToken}`;
+const consentLink = `${FRONTEND_URL}/consent/${rawToken}`;
 
     // ── Send email ────────────────────────────────────────
     await sendConsentEmail({
