@@ -20,6 +20,11 @@ import MRLayout from './Components/Layouts/MRLayout';
 import MRDashboard from './Components/MR/Dashboard';
 import MyDoctors from './Components/MR/MyDoctors';
 import SendConsent from './Components/MR/SendConsent';
+import MRConsentStatus from './Components/MR/ConsentStatus';
+import MRReports from './Components/MR/Reports';
+import MRSettings from './Components/MR/Settings';
+import MRHelp from './Components/MR/Help';
+import MRDoctorDetails from './Components/MR/DoctorDetailsPage';
 import ProtectedMRRoute from './Components/MR/ProtectedMRRoute';
 
 // Doctor/Public Components
@@ -81,10 +86,13 @@ function App() {
           <Route index element={<MRDashboard />} />
           <Route path="dashboard" element={<MRDashboard />} />
           <Route path="doctors" element={<MyDoctors />} />
-          <Route path="/mr/doctorsDetailsUpload/:id" element={<DoctorDetailUpload />} />
+          <Route path="doctors/:id" element={<MRDoctorDetails />} />
 
           <Route path="send-consent" element={<SendConsent />} />
-          <Route path="analytics" element={<div>Analytics Page (Coming Soon)</div>} />
+          <Route path="consent-status" element={<MRConsentStatus />} />
+          <Route path="analytics" element={<MRReports />} />
+          <Route path="settings" element={<MRSettings />} />
+          <Route path="help" element={<MRHelp />} />
         </Route>
 
         {/* ==================== PUBLIC/DOCTOR ROUTES ==================== */}
