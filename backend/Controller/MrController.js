@@ -484,9 +484,9 @@ const addDoctor = async (req, res) => {
       });
     }
 
-    // Link doctor → MR
+    // Link doctor → MR (the schema stores this relationship in "doctors").
     await Mr.findByIdAndUpdate(req.mr._id, {
-      $addToSet: { Mr: doctor._id }, // adjust field name if your MrModel uses a different key
+      $addToSet: { doctors: doctor._id },
     });
 
     res.status(201).json({ success: true, data: doctor });
