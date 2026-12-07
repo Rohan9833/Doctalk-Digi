@@ -109,13 +109,14 @@ const MRLayout = () => {
   const navigation = [
     { name: 'Dashboard', href: '/mr/dashboard', Icon: Icons.Dashboard },
     { name: 'My Doctors', href: '/mr/doctors', Icon: Icons.Doctors },
+    { name: 'Send Consent', href: '/mr/send-consent', Icon: Icons.ConsentStatus },
     { name: 'Consent Status', href: '/mr/consent-status', Icon: Icons.ConsentStatus },
     { name: 'Reports', href: '/mr/analytics', Icon: Icons.Reports },
     { name: 'Settings', href: '/mr/settings', Icon: Icons.Settings },
     { name: 'Help & Support', href: '/mr/help', Icon: Icons.Help },
   ];
 
-  const isActive = (href) => location.pathname === href;
+  const isActive = (href) => location.pathname === href || location.pathname.startsWith(href + '/');
 
   return (
     <div className="min-h-screen bg-gray-50">
