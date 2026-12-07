@@ -22,7 +22,7 @@ const MyDoctors = () => {
 
   // Doctor whose images are being viewed (eye button)
   const [viewDoctor, setViewDoctor] = useState(null);
-  const getImageUrl = (img) => `http://localhost:2468/${img.filePath.replace(/\\/g, '/')}`;
+  const getImageUrl = (img) => img.filePath?.startsWith('http') ? img.filePath : `${window.location.origin}/${String(img.filePath || '').replace(/\\/g, '/')}`;
 
   // ── Add Doctor form state ─────────────────────────────
   const [addForm, setAddForm] = useState({
@@ -76,7 +76,7 @@ const MyDoctors = () => {
           consentStatus: statusFilter
         }
       });
-      setDoctors(response.data.data);
+      setDoctors(response.data.data || []);
       setTotalPages(response.data.pagination?.totalPages ?? 1);
       setTotalDoctors(response.data.pagination?.total ?? response.data.data.length);
     } catch (err) {
@@ -158,6 +158,7 @@ const MyDoctors = () => {
                   <option value="accepted">Accepted</option>
                   <option value="sent">Sent</option>
                   <option value="not_sent">Not Sent</option>
+                  <option value="expired">Expired</option>
                 </select>
               </div>
             </div>
@@ -200,7 +201,7 @@ const MyDoctors = () => {
                       <td className="px-6 py-4">
                         <div className="flex gap-2">
                           <button
-                            onClick={() => setViewDoctor(doctor)}
+                            onClick={() => navigate(`/mr/doctors/${doctor._id}`)}
                             className="p-1 text-blue-600 hover:text-blue-800"
                             title="View Details"
                           >
