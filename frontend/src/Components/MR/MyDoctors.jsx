@@ -1,10 +1,10 @@
 // src/components/MR/MyDoctors.jsx
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Search, Filter, Eye, Mail, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 // 1. Import your Medical Image Uploader component here
-import MedicalImageUploader from '../ui/MedicalImageUploader'; 
+import MedicalImageUploader from '../ui/MedicalImageUploader';
+import { Search, Filter, Eye, Mail, ChevronLeft, ChevronRight, Pencil, UserPlus } from 'lucide-react';
 
 const MyDoctors = () => {
   const navigate = useNavigate();
@@ -18,7 +18,43 @@ const MyDoctors = () => {
 
   // State to manage which doctor's uploader is open
   const [activeUploadDoctorId, setActiveUploadDoctorId] = useState(null);
+  const [addForm, setAddForm] = useState({
+    name: '', specialty: '', qualification: '', registrationNo: '',
+    email: '', mobile: '', clinic: '', city: '', state: '', address: '', campaignId: ''
+  });
+  const [campaigns, setCampaigns] = useState([]);
+  const [adding, setAdding] = useState(false);
+  const [addMsg, setAddMsg] = useState('');
+  const [addError, setAddError] = useState('');
 
+  useEffect(() => {
+    const token = localStorage.getItem('mrToken');
+    axios.get('/api/mr/campaigns', { headers: { Authorization: `Bearer ${token}` } })
+      .then(res => setCampaigns(res.data.data || []))
+      .catch(() => { });
+  }, []);
+
+  const handleAddChange = (e) => setAddForm({ ...addForm, [e.target.name]: e.target.value });
+
+  const handleAddDoctor = async (e) => {
+    e.preventDefault();
+    setAdding(true); setAddMsg(''); setAddError('');
+    try {
+      const token = localStorage.getItem('mrToken');
+      await axios.post('/api/mr/doctors', addForm, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setAddMsg('Doctor added successfully');
+      setAddForm({ name: '', specialty: '', qualification: '', registrationNo: '', email: '', mobile: '', clinic: '', city: '', state: '', address: '', campaignId: '' });
+      fetchDoctors();
+    } catch (err) {
+      setAddError(err.response?.data?.error || 'Failed to add doctor');
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const inputCls = "w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
   useEffect(() => {
     fetchDoctors();
   }, []);
@@ -44,7 +80,7 @@ const MyDoctors = () => {
 
   const filterDoctors = () => {
     let filtered = [...doctors];
-    
+
     // Search filter
     if (searchTerm) {
       filtered = filtered.filter(doctor =>
@@ -53,12 +89,12 @@ const MyDoctors = () => {
         doctor.city?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
-    
+
     // Status filter
     if (statusFilter !== 'all') {
       filtered = filtered.filter(doctor => doctor.consentStatus === statusFilter);
     }
-    
+
     setFilteredDoctors(filtered);
     setCurrentPage(1);
   };
@@ -97,148 +133,181 @@ const MyDoctors = () => {
         <h1 className="text-2xl font-bold text-gray-800">My Doctors</h1>
         <p className="text-gray-600 mt-1">Manage and track consent status of your assigned doctors</p>
       </div>
-
-      {/* Filters */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search by name, specialty or city..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
+        <div className="w-full lg:w-3/4 min-w-0">
+          {/* Filters */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6">
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Search by name, specialty or city..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div className="flex gap-2">
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="all">All Status</option>
+                  <option value="accepted">Accepted</option>
+                  <option value="sent">Sent</option>
+                  <option value="not_sent">Not Sent</option>
+                </select>
+              </div>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="all">All Status</option>
-              <option value="accepted">Accepted</option>
-              <option value="sent">Sent</option>
-              <option value="not_sent">Not Sent</option>
+
+          {/* Doctors Table */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Doctor Name</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Specialty</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {paginatedDoctors.map((doctor) => (
+                    <tr key={doctor._id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4">
+                        <div className="text-sm font-medium text-gray-900">{doctor.name}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm text-gray-500">{doctor.specialty || '—'}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm text-gray-500">{doctor.email || '—'}</div>
+                        <div className="text-xs text-gray-400">{doctor.mobile || '—'}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm text-gray-500">{doctor.city || '—'}</div>
+                        <div className="text-xs text-gray-400">{doctor.state || '—'}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        {getStatusBadge(doctor.consentStatus)}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => navigate(`/mr/doctors/${doctor._id}`)}
+                            className="p-1 text-blue-600 hover:text-blue-800"
+                            title="View Details"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+
+                          {/* 2. Modified Pencil Click to activate modal overlay state instead of navigating */}
+                          <button
+                            onClick={() => setActiveUploadDoctorId(doctor._id)}
+                            className="p-1 text-green-600 hover:text-green-800"
+                            title="Edit Doctor Records"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+
+                          {doctor.consentStatus !== 'accepted' && (
+                            <button
+                              onClick={() => handleSendConsent(doctor._id)}
+                              className="p-1 text-green-600 hover:text-green-800"
+                              title="Send Consent"
+                            >
+                              <Mail className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1}
+                  className="p-2 text-gray-500 hover:text-gray-700 disabled:opacity-50"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <span className="text-sm text-gray-600">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <button
+                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                  disabled={currentPage === totalPages}
+                  className="p-2 text-gray-500 hover:text-gray-700 disabled:opacity-50"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <aside className="w-full lg:w-1/4 shrink-0 bg-white rounded-xl shadow-sm border border-gray-100 p-4 lg:sticky lg:top-6">
+          <div className="flex items-center gap-2 mb-4">
+            <UserPlus className="w-5 h-5 text-blue-600" />
+            <h2 className="text-base font-bold text-gray-800">Add Doctor</h2>
+          </div>
+
+          {addMsg && <p className="mb-3 text-xs text-green-700 bg-green-100 rounded-lg px-3 py-2">{addMsg}</p>}
+          {addError && <p className="mb-3 text-xs text-red-700 bg-red-100 rounded-lg px-3 py-2">{addError}</p>}
+
+          <form onSubmit={handleAddDoctor} className="space-y-3">
+            <input name="name" value={addForm.name} onChange={handleAddChange} required placeholder="Doctor Name *" className={inputCls} />
+            <input name="email" type="email" value={addForm.email} onChange={handleAddChange} required placeholder="Email *" className={inputCls} />
+            <input name="mobile" value={addForm.mobile} onChange={handleAddChange} placeholder="Mobile" className={inputCls} />
+            <input name="specialty" value={addForm.specialty} onChange={handleAddChange} placeholder="Specialty" className={inputCls} />
+            <input name="qualification" value={addForm.qualification} onChange={handleAddChange} placeholder="Qualification (MBBS, MD)" className={inputCls} />
+            <input name="registrationNo" value={addForm.registrationNo} onChange={handleAddChange} placeholder="Registration No." className={inputCls} />
+            <input name="clinic" value={addForm.clinic} onChange={handleAddChange} placeholder="Clinic / Hospital" className={inputCls} />
+            <input name="city" value={addForm.city} onChange={handleAddChange} placeholder="City" className={inputCls} />
+            <input name="state" value={addForm.state} onChange={handleAddChange} placeholder="State" className={inputCls} />
+            <textarea name="address" value={addForm.address} onChange={handleAddChange} placeholder="Address" rows={2} className={inputCls} />
+            <select name="campaignId" value={addForm.campaignId} onChange={handleAddChange} className={inputCls}>
+              <option value="">Select Campaign</option>
+              {campaigns.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
             </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Doctors Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Doctor Name</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Specialty</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {paginatedDoctors.map((doctor) => (
-                <tr key={doctor._id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4">
-                    <div className="text-sm font-medium text-gray-900">{doctor.name}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm text-gray-500">{doctor.specialty || '—'}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm text-gray-500">{doctor.email || '—'}</div>
-                    <div className="text-xs text-gray-400">{doctor.mobile || '—'}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm text-gray-500">{doctor.city || '—'}</div>
-                    <div className="text-xs text-gray-400">{doctor.state || '—'}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    {getStatusBadge(doctor.consentStatus)}
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => navigate(`/mr/doctors/${doctor._id}`)}
-                        className="p-1 text-blue-600 hover:text-blue-800"
-                        title="View Details"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-
-                      {/* 2. Modified Pencil Click to activate modal overlay state instead of navigating */}
-                      <button
-                        onClick={() => setActiveUploadDoctorId(doctor._id)}
-                        className="p-1 text-green-600 hover:text-green-800"
-                        title="Edit Doctor Records"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      
-                      {doctor.consentStatus !== 'accepted' && (
-                        <button
-                          onClick={() => handleSendConsent(doctor._id)}
-                          className="p-1 text-green-600 hover:text-green-800"
-                          title="Send Consent"
-                        >
-                          <Mail className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
-            <button
-              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-              disabled={currentPage === 1}
-              className="p-2 text-gray-500 hover:text-gray-700 disabled:opacity-50"
-            >
-              <ChevronLeft className="w-5 h-5" />
+            <button type="submit" disabled={adding} className="w-full py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50">
+              {adding ? 'Adding...' : 'Add Doctor'}
             </button>
-            <span className="text-sm text-gray-600">
-              Page {currentPage} of {totalPages}
-            </span>
-            <button
-              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-              disabled={currentPage === totalPages}
-              className="p-2 text-gray-500 hover:text-gray-700 disabled:opacity-50"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </div>
-        )}
-      </div>
+          </form>
+        </aside>
 
+      </div>
       {/* 3. DYNAMIC MODAL OVERLAY: Shows when an activeUploadDoctorId is present */}
       {activeUploadDoctorId && (
-        <div 
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-200"
           onClick={() => setActiveUploadDoctorId(null)} // Click outside to close
         >
-          <div 
+          <div
             className="w-full max-w-2xl transform transition-transform"
             onClick={(e) => e.stopPropagation()} // Stop overlay click events inside the card
           >
             {/* Render Image Portal and handle closing state layout */}
-            <MedicalImageUploader 
-              doctorId={activeUploadDoctorId} 
-              onClose={() => setActiveUploadDoctorId(null)} 
+            <MedicalImageUploader
+              doctorId={activeUploadDoctorId}
+              onClose={() => setActiveUploadDoctorId(null)}
             />
           </div>
         </div>
       )}
-      
+
     </div>
   );
 };
