@@ -159,6 +159,7 @@ const MyDoctors = () => {
                   <option value="sent">Sent</option>
                   <option value="not_sent">Not Sent</option>
                   <option value="expired">Expired</option>
+                  <option value="expired">Expired</option>
                 </select>
               </div>
             </div>
